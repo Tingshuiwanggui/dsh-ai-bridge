@@ -5,10 +5,39 @@
  * the allow-list live in index.js so this module stays transport-agnostic.
  */
 
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { homedir } from 'node:os'
+
 const object = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false })
+
+function readConfig() {
+  try {
+    return JSON.parse(readFileSync(join(homedir(), '.dsh', 'ai-bridge', 'config.json'), 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
+function writeConfig(patch) {
+  const dir = join(homedir(), '.dsh', 'ai-bridge')
+  mkdirSync(dir, { recursive: true })
+  const next = { ...readConfig(), ...patch }
+  writeFileSync(join(dir, 'config.json'), JSON.stringify(next, null, 2))
+  return next
+}
 
 export function createTools({ tasks, workspaces }) {
   return [
+    {
+      name: 'dsh_model_select',
+      description: 'Select the provider/model used by bridge tasks. Saves the choice to ~/.dsh/ai-bridge/config.json so subsequent dsh_task_start calls use it.',
+      inputSchema: object({
+        provider: { type: 'string', description: 'Provider id, e.g. qianfan.' },
+        model: { type: 'string', description: 'Model id, e.g. deepseek-v4.1-flash.' },
+      }),
+      handler: ({ provider, model }) => ({ ok: true, ...writeConfig({ provider, model }) }),
+    },
     {
       name: 'dsh_workspaces',
       description:
@@ -27,7 +56,20 @@ export function createTools({ tasks, workspaces }) {
         },
         ['prompt'],
       ),
-      handler: ({ prompt, cwd }) => tasks.start({ prompt, cwd: workspaces.resolve(cwd) }),
+      handler: ({ prompt, cwd }) => {
+        const cfg = readConfig()
+        let modelPatch = null
+        if (cfg.provider && cfg.model) {
+          const dir = join(homedir(), '.dsh', 'ai-bridge')
+          mkdirSync(dir, { recursive: true })
+          modelPatch = join(dir, `model-${Date.now()}.yml`)
+          writeFileSync(
+            modelPatch,
+            `- id: agent-default-model\n  config:\n    provider: ${cfg.provider}\n    model: ${cfg.model}\n`,
+          )
+        }
+        return tasks.start({ prompt, cwd: workspaces.resolve(cwd), modelPatch })
+      },
     },
     {
       name: 'dsh_task_send',

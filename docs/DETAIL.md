@@ -20,3 +20,11 @@ Every task runs in its own process: it does not occupy the desktop session, cann
 - Tasks are one-shot runs plus explicit follow-ups; there is no live token stream, only commit-point events.
 - The endpoint binds to `127.0.0.1` and requires a bearer token.
 - Tasks consume the user's model quota. Cancel them from the client or wait for the configured timeout.
+
+## Model selection
+
+本插件自带模型选择页面（与 MCP 端点同源，插件运行后打开）：
+
+`http://127.0.0.1:8790/settings`
+
+下拉选择 provider + model，保存后写入 `~/.dsh/ai-bridge/config.json`，桥接任务使用该模型。插件详情页（本页）即可点开此链接。

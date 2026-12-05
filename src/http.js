@@ -9,6 +9,9 @@
  */
 
 import http from 'node:http'
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { homedir } from 'node:os'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { PARSE_ERROR } from './mcp.js'
 
@@ -72,6 +75,25 @@ export function createHttpMcpServer({ core, token, bind, port, log = () => {} })
 
     if (url.pathname === '/health') {
       return send(res, 200, { ok: true, sessions: sessions.size, uptime: process.uptime() })
+    }
+    // Plugin settings page: a self-contained model picker served from the same
+    // loopback endpoint as the MCP bridge, so the user can open it from the
+    // plugin detail page even when DSH client injection is unavailable.
+    if (url.pathname === '/settings') {
+      return sendHtml(res, renderSettingsPage())
+    }
+    if (url.pathname === '/settings/save' && req.method === 'POST') {
+      let raw = ''
+      for await (const chunk of req) raw += chunk
+      try {
+        const body = JSON.parse(raw || '{}')
+        const provider = String(body.provider || '')
+        const model = String(body.model || '')
+        writePluginConfig({ provider, model })
+        return send(res, 200, { ok: true, provider, model })
+      } catch (e) {
+        return send(res, 400, { ok: false, error: String(e?.message ?? e) })
+      }
     }
     if (url.pathname !== '/mcp') {
       return send(res, 404, { error: 'not found' })
@@ -184,4 +206,110 @@ export function createHttpMcpServer({ core, token, bind, port, log = () => {} })
   }
 
   return { listen, close, sessions, server }
+}
+
+// ── Plugin settings page ────────────────────────────────────────────────────
+
+function pluginStateDir() {
+  return join(homedir(), '.dsh', 'ai-bridge')
+}
+
+function readPluginConfig() {
+  try {
+    return JSON.parse(readFileSync(join(pluginStateDir(), 'config.json'), 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
+function writePluginConfig(patch) {
+  mkdirSync(pluginStateDir(), { recursive: true })
+  const next = { ...readPluginConfig(), ...patch }
+  writeFileSync(join(pluginStateDir(), 'config.json'), JSON.stringify(next, null, 2))
+  return next
+}
+
+function activeModels() {
+  const out = []
+  const seen = new Set()
+  const candidates = [
+    join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'profiles', 'desktop', 'cordis.patch.yml'),
+    join(homedir(), '.dsh', 'profiles', 'desktop', 'cordis.patch.yml'),
+  ]
+  let text = ''
+  for (const file of candidates) {
+    try {
+      text = readFileSync(file, 'utf8')
+      break
+    } catch {
+      /* try next */
+    }
+  }
+  if (!text) return out
+  const lines = text.split(/\r?\n/)
+  // DSH stores providers as `providers:` → `  <name>:` → `    models:` → `      - id: <model>`.
+  const providerRe = /^\s{6}([A-Za-z0-9_.-]+):\s*$/
+  const modelRe = /^\s{10}- id:\s*([A-Za-z0-9_.-]+)\s*$/
+  let provider = ''
+  for (const line of lines) {
+    const pm = providerRe.exec(line)
+    if (pm) {
+      provider = pm[1] === 'config' ? '' : pm[1]
+      continue
+    }
+    const mm = modelRe.exec(line)
+    if (!mm || !provider) continue
+    const key = provider + '/' + mm[1]
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ provider, model: mm[1], label: provider + ' · ' + mm[1] })
+  }
+  return out
+}
+
+function sendHtml(res, html) {
+  res.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+  })
+  res.end(html)
+}
+
+function renderSettingsPage() {
+  const cfg = readPluginConfig()
+  const models = activeModels()
+  const options = models
+    .map((m) => {
+      const selected = cfg.provider === m.provider && cfg.model === m.model ? ' selected' : ''
+      return `<option value="${m.provider}|${m.model}"${selected}>${m.label}</option>`
+    })
+    .join('')
+  return `<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>AI 交互桥 · 模型选择</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2rem;background:#1e1e1e;color:#ddd}
+h2{font-size:1rem;font-weight:600;margin-bottom:1rem}
+select{padding:.5rem;min-width:20rem;background:#2d2d2d;color:#ddd;border:1px solid #555;border-radius:4px}
+button{margin-left:.5rem;padding:.5rem 1rem;background:#3b82f6;color:#fff;border:0;border-radius:4px;cursor:pointer}
+pre{margin-top:1rem;padding:1rem;background:#111;border-radius:4px;font-size:.8rem}
+</style>
+</head>
+<body>
+<h2>AI 交互桥 · 默认模型</h2>
+<select id="model">${options}</select>
+<button onclick="save()">保存</button>
+<pre id="out">选择后保存；桥接任务将使用该模型。</pre>
+<script>
+function save(){
+  const v=document.getElementById('model').value.split('|');
+  fetch('/settings/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({provider:v[0],model:v[1]})})
+    .then(r=>r.json()).then(d=>{document.getElementById('out').textContent=d.ok?'已保存：'+d.provider+' / '+d.model:'保存失败：'+JSON.stringify(d)})
+    .catch(e=>{document.getElementById('out').textContent='保存失败：'+e})
+}
+</script>
+</body>
+</html>`
 }

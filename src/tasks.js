@@ -113,12 +113,12 @@ export class TaskManager {
    * Start one task. `cwd` must already be an absolute, existing directory.
    * @returns {{taskId: string, sessionId: string | null, status: string}}
    */
-  start({ prompt, cwd }) {
+  start({ prompt, cwd, modelPatch }) {
     if (typeof prompt !== 'string' || prompt.trim() === '') throw new Error('prompt must be a non-empty string')
     if (this.runningCount() >= this.maxConcurrent) {
       throw new TaskCapacityError(`task capacity reached (${this.maxConcurrent} running); wait for one to finish`)
     }
-    return this.#spawn({ prompt, cwd, sessionId: null })
+    return this.#spawn({ prompt, cwd, sessionId: null, modelPatch })
   }
 
   /**
@@ -194,7 +194,7 @@ export class TaskManager {
     }
   }
 
-  #spawn({ prompt, cwd, sessionId, previousTaskId }) {
+  #spawn({ prompt, cwd, sessionId, previousTaskId, modelPatch }) {
     const id = `task-${randomUUID().slice(0, 8)}`
     const logPath = path.join(this.stateDir, `${id}.jsonl`)
     const logStream = fs.createWriteStream(logPath, { flags: 'a' })
@@ -204,6 +204,7 @@ export class TaskManager {
       'headless',
       // Launcher options must precede the headless app's own flags.
       ...this.extraArgs,
+      ...(modelPatch ? ['--patch', modelPatch] : []),
       '--json',
       '--approval-policy',
       this.approvalPolicy,

@@ -1,6 +1,6 @@
 {
   "name": "dsh-ai-bridge",
-  "version": "0.1.0",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "description": "MCP bridge that lets external AI clients (TRAE, Qoder, ZCode, AutoClaw, MiniMax, WorkBuddy, Qwen) start, follow and collect DeepSeek Harness tasks.",
@@ -11,13 +11,18 @@
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./client": {
+      "default": "./client.js"
+    }
   },
   "bin": {
     "dsh-ai-bridge-mcp": "./bin/stdio.js"
   },
   "files": [
     "index.js",
+    "client.js",
+    "settings-host.js",
     "cordis.patch.yml",
     "src",
     "bin",
@@ -30,10 +35,22 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "profile": {
+      "bundles": [
+        "dsh-ai-bridge"
+      ]
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
     }
   },
   "scripts": {
     "test": "node --test --test-isolation=none test/",
     "check": "node --check index.js && node --check src/mcp.js && node --check src/tasks.js && node --check bin/stdio.js"
-  }
+  },
+  "main": "./index.js"
 }

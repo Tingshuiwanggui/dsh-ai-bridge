@@ -59,6 +59,7 @@ test('apply starts the endpoint, writes a token and exposes the default workspac
     assert.deepEqual(
       list.payload.result.tools.map((tool) => tool.name),
       [
+        'dsh_model_select',
         'dsh_workspaces',
         'dsh_task_start',
         'dsh_task_send',

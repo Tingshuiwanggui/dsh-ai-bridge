@@ -152,15 +152,17 @@ async function resolveEnv(ctx, config) {
   return env
 }
 
-function writeModelPatch(config, stateDir) {
-  if (!config.provider || !config.model) return null
+function writeModelPatch(config, stateDir, model) {
+  const provider = model?.provider || config.provider
+  const modelId = model?.model || config.model
+  if (!provider || !modelId) return null
   const file = path.join(stateDir, 'model.patch.yml')
   const yaml = [
     '- id: agent-default-model',
     '  name: "@deepseek-ai/dsh-agent-default-model"',
     '  config:',
-    `    provider: ${JSON.stringify(config.provider)}`,
-    `    model: ${JSON.stringify(config.model)}`,
+    `    provider: ${JSON.stringify(provider)}`,
+    `    model: ${JSON.stringify(modelId)}`,
     '',
   ].join('\n')
   fs.writeFileSync(file, yaml)
@@ -179,7 +181,15 @@ export async function apply(ctx, config = {}) {
   const token = ensureToken(c)
   const workspaces = createWorkspacePolicy(c, ctx)
   const env = await resolveEnv(ctx, c)
-  const patch = writeModelPatch(c, c.stateDir)
+  // Follow the model selection saved on the DSH settings page; fall back to the
+  // explicit plugin config only when the default-model service is unavailable.
+  let modelSelection = {}
+  try {
+    modelSelection = ctx.get('agentDefaultModel')?.currentSelection?.() ?? {}
+  } catch {
+    /* the host may not expose the default-model service to this plugin */
+  }
+  const patch = writeModelPatch(c, c.stateDir, modelSelection)
   const patches = []
   if (c.patchFile) {
     const file = path.resolve(c.patchFile)
@@ -230,4 +240,17 @@ export async function apply(ctx, config = {}) {
     },
     'dsh-ai-bridge.lifecycle',
   )
+
+  // Web profile only: mount the settings-page bridge so the browser half can
+  // read/write the model choice. Headless/ACP have no webServer and skip it.
+  try {
+    const webServer = typeof ctx.get === 'function' ? ctx.get('webServer') : ctx.webServer
+    if (webServer) {
+      const settings = await import('./settings-host.js')
+      await settings.apply(ctx)
+      log(ctx, 'info', 'settings bridge mounted: /api/dsh-ai-bridge/settings')
+    }
+  } catch (e) {
+    log(ctx, 'warn', 'settings bridge unavailable: ' + String(e?.message ?? e))
+  }
 }

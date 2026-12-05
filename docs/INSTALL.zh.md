@@ -6,7 +6,7 @@
 
 ### 方式 A：插件面板（推荐）
 
-1. 解压 `dsh-ai-bridge-0.1.0.zip` 到任意目录，例如 `D:\AI\dsh\plugins\dsh-ai-bridge`。
+1. 解压 `dsh-ai-bridge-0.2.0.zip` 到任意目录，例如 `D:\AI\dsh\plugins\dsh-ai-bridge`。
 2. 打开 DSH → **Plugins（插件）→ Add plugin（添加插件）** → 选择解压后的目录。
 3. 安装成功后会在插件列表看到 **AI bridge / AI 互联桥**。
 
