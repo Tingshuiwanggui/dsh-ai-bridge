@@ -48,18 +48,18 @@ configuration. Two options:
   - id: dsh-ai-bridge
     name: dsh-ai-bridge
     config:
-      patchFile: '<your-plugin-dir>/examples/qianfan.patch.yml'
-      provider: qianfan
+      patchFile: '<your-plugin-dir>/examples/your-provider.patch.yml'
+      provider: <your-provider>
       model: deepseek-v4.1-flash
       credentialEnv:
-        QIANFAN_API_KEY: QIANFAN_API_KEY
+        YOUR_PROVIDER_API_KEY: YOUR_PROVIDER_API_KEY
   ```
 
-  `examples/qianfan.patch.yml` is a working template: change `baseURL`, the
+  `examples/your-provider.patch.yml` is a working template: change `baseURL`, the
   model list and the `apiKeyEnv` name for your provider.
 
 - **Headless CLI only:** the headless profile ignores GUI-saved keys, so export
-  the key or write it to `$DSH_HOME/.env` (`QIANFAN_API_KEY=…`).
+  the key or write it to `$DSH_HOME/.env` (`YOUR_PROVIDER_API_KEY=…`).
 
 ### 3. Configure workspaces
 
@@ -160,7 +160,7 @@ For credentials, prefer `credentialEnv` over plain `env`:
   name: dsh-ai-bridge
   config:
     credentialEnv:
-      QIANFAN_API_KEY: QIANFAN_API_KEY
+      YOUR_PROVIDER_API_KEY: YOUR_PROVIDER_API_KEY
 ```
 
 ## Security

@@ -42,18 +42,18 @@
   - id: dsh-ai-bridge
     name: dsh-ai-bridge
     config:
-      patchFile: '<your-plugin-dir>/examples/qianfan.patch.yml'
-      provider: qianfan
+      patchFile: '<your-plugin-dir>/examples/your-provider.patch.yml'
+      provider: <your-provider>
       model: deepseek-v4.1-flash
       credentialEnv:
-        QIANFAN_API_KEY: QIANFAN_API_KEY
+        YOUR_PROVIDER_API_KEY: YOUR_PROVIDER_API_KEY
   ```
 
-  `examples/qianfan.patch.yml` 是可工作模板：改 `baseURL`、模型列表和
+  `examples/your-provider.patch.yml` 是可工作模板：改 `baseURL`、模型列表和
   你的 provider 的 `apiKeyEnv` 名。
 
 - **仅 headless CLI**：headless profile 忽略 GUI 保存的 key，需 export key
-  或写到 `$DSH_HOME/.env`（`QIANFAN_API_KEY=…`）。
+  或写到 `$DSH_HOME/.env`（`YOUR_PROVIDER_API_KEY=…`）。
 
 ### 3. 配工作区
 
@@ -150,7 +150,7 @@ dsh_workspaces  →  dsh_task_start {prompt, cwd}  →  dsh_task_status {taskId}
   name: dsh-ai-bridge
   config:
     credentialEnv:
-      QIANFAN_API_KEY: QIANFAN_API_KEY
+      YOUR_PROVIDER_API_KEY: YOUR_PROVIDER_API_KEY
 ```
 
 ## 安全
