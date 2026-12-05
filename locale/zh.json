@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AI 互联桥",
+    "description": "通过本地 MCP 端点把 DSH 任务开放给外部 AI 客户端：启动任务、跟踪进度、取回结果。",
+    "detail": "docs/DETAIL.md"
+  }
+}

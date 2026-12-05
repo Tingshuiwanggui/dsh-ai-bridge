@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f6bff"/>
+      <stop offset="1" stop-color="#19c2a8"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2f6bff"/>
+    </marker>
+  </defs>
+  <rect width="960" height="360" fill="#0b1220"/>
+  <g font-family="Segoe UI, system-ui, sans-serif" fill="#e6edf7">
+    <rect x="40" y="130" width="220" height="100" rx="14" fill="#121c2e" stroke="#2f6bff" stroke-width="2"/>
+    <text x="150" y="172" text-anchor="middle" font-size="17">外部 AI 客户端</text>
+    <text x="150" y="200" text-anchor="middle" font-size="13" fill="#9fb0c8">TRAE / Qoder / ZCode …</text>
+
+    <rect x="370" y="110" width="220" height="140" rx="14" fill="#121c2e" stroke="#19c2a8" stroke-width="2"/>
+    <text x="480" y="152" text-anchor="middle" font-size="17">dsh-ai-bridge</text>
+    <text x="480" y="178" text-anchor="middle" font-size="13" fill="#9fb0c8">MCP 端点</text>
+    <text x="480" y="200" text-anchor="middle" font-size="13" fill="#9fb0c8">任务注册表</text>
+    <text x="480" y="222" text-anchor="middle" font-size="13" fill="#9fb0c8">工作区白名单</text>
+
+    <rect x="700" y="130" width="220" height="100" rx="14" fill="#121c2e" stroke="#7b8ea8" stroke-width="2"/>
+    <text x="810" y="172" text-anchor="middle" font-size="17">headless 子进程</text>
+    <text x="810" y="200" text-anchor="middle" font-size="13" fill="#9fb0c8">dsh --profile headless</text>
+
+    <path d="M265 165 L365 165" stroke="url(#edge)" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M365 198 L265 198" stroke="url(#edge)" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="315" y="152" text-anchor="middle" font-size="12" fill="#7fb3ff">tools/call</text>
+    <text x="315" y="222" text-anchor="middle" font-size="12" fill="#7fe3cf">result</text>
+
+    <path d="M595 165 L695 165" stroke="url(#edge)" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <path d="M695 198 L595 198" stroke="url(#edge)" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <text x="645" y="152" text-anchor="middle" font-size="12" fill="#7fb3ff">spawn</text>
+    <text x="645" y="222" text-anchor="middle" font-size="12" fill="#7fe3cf">NDJSON</text>
+  </g>
+</svg>

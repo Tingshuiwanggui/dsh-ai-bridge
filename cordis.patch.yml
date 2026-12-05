@@ -1,0 +1,14 @@
+# dsh-ai-bridge: exposes the local Harness task runner over MCP.
+# External AI clients connect to http://127.0.0.1:8790/mcp (Bearer token in
+# ~/.dsh/ai-bridge/token or the `token` field below) and call dsh_* tools.
+- insert:
+    - id: dsh-ai-bridge
+      name: dsh-ai-bridge
+      config:
+        bind: 127.0.0.1
+        port: 8790
+        dshCommand: dsh
+        provider: qianfan
+        model: deepseek-v4.1-flash
+        maxConcurrent: 2
+        taskTimeoutMs: 1800000

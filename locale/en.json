@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "AI bridge",
+    "description": "Exposes DeepSeek Harness tasks over a local MCP endpoint so external AI clients can start work, follow progress, and collect results.",
+    "detail": "docs/DETAIL.md"
+  }
+}
