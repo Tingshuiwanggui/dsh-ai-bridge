@@ -42,7 +42,7 @@
   - id: dsh-ai-bridge
     name: dsh-ai-bridge
     config:
-      patchFile: 'D:/plugins/dsh-ai-bridge/examples/qianfan.patch.yml'
+      patchFile: '<your-plugin-dir>/examples/qianfan.patch.yml'
       provider: qianfan
       model: deepseek-v4.1-flash
       credentialEnv:
