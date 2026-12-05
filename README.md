@@ -1,5 +1,7 @@
 # dsh-ai-bridge
 
+[中文](README.zh.md) | English
+
 **Let other AI clients run work on your machine through DeepSeek Harness.**
 
 `dsh-ai-bridge` is a DeepSeek Harness (DSH) plugin that opens one local
