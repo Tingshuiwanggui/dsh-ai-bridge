@@ -77,14 +77,10 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // 照酒馆写法：直接 ctx.effect + slots.inject，不提前检查 slots（apply 时
+    // slots 可能尚未就绪，检查了就会 return，等于没注册）。
     function apply(ctx) {
-      const slots = ctx && ctx.slots
-      if (!slots || typeof slots.inject !== 'function') {
-        try {
-          console.warn('[dsh-ai-bridge] slots unavailable')
-        } catch {}
-        return
-      }
+      const slots = ctx.slots
       return ctx.effect(() =>
         slots.inject('settings.section', () =>
           slots.register(
@@ -93,6 +89,8 @@ window.__ModuleLoader__.load({
           ),
         ), 'dsh-ai-bridge: settings section')
     }
+
+    module.exports.inject = ['slots']
 
     module.exports.apply = apply
     return module.exports

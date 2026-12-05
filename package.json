@@ -1,56 +1,59 @@
 {
-  "name": "dsh-ai-bridge",
-  "version": "0.2.4",
-  "private": true,
-  "type": "module",
-  "description": "MCP bridge that lets external AI clients (TRAE, Qoder, ZCode, AutoClaw, MiniMax, WorkBuddy, Qwen) start, follow and collect DeepSeek Harness tasks.",
-  "license": "MIT",
-  "engines": {
-    "node": ">=22.8"
+ "name": "dsh-ai-bridge",
+ "version": "0.2.5",
+ "private": true,
+ "type": "module",
+ "description": "MCP bridge that lets external AI clients (TRAE, Qoder, ZCode, AutoClaw, MiniMax, WorkBuddy, Qwen) start, follow and collect DeepSeek Harness tasks.",
+ "license": "MIT",
+ "engines": {
+  "node": ">=22.8"
+ },
+ "exports": {
+  ".": "./index.js",
+  "./locale/*.json": "./locale/*.json",
+  "./icon": "./icon.svg",
+  "./client": {
+   "default": "./client.js"
+  }
+ },
+ "bin": {
+  "dsh-ai-bridge-mcp": "./bin/stdio.js"
+ },
+ "files": [
+  "index.js",
+  "client.js",
+  "settings-host.js",
+  "cordis.patch.yml",
+  "src",
+  "bin",
+  "locale/*.json",
+  "docs",
+  "icon.svg",
+  "README.md",
+  "LICENSE"
+ ],
+ "dsh": {
+  "bundle": {
+   "patch": "./cordis.patch.yml"
   },
-  "exports": {
-    ".": "./index.js",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
-    "./client": {
-      "default": "./client.js"
-    }
+  "profile": {
+   "bundles": [
+    "dsh-ai-bridge"
+   ]
   },
-  "bin": {
-    "dsh-ai-bridge-mcp": "./bin/stdio.js"
-  },
-  "files": [
-    "index.js",
-    "client.js",
-    "settings-host.js",
-    "cordis.patch.yml",
-    "src",
-    "bin",
-    "locale/*.json",
-    "docs",
-    "icon.svg",
-    "README.md",
-    "LICENSE"
-  ],
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "profile": {
-      "bundles": [
-        "dsh-ai-bridge"
-      ]
-    },
-    "client": {
-      "platform": "web",
-      "inject": [
-        "@deepseek-ai/dsh-client-ui-settings"
-      ]
-    }
-  },
-  "scripts": {
-    "test": "node --test --test-isolation=none test/",
-    "check": "node --check index.js && node --check src/mcp.js && node --check src/tasks.js && node --check bin/stdio.js"
-  },
-  "main": "./index.js"
+  "client": {
+   "platform": "web",
+   "inject": [
+    "@deepseek-ai/dsh-client-modules",
+    "@deepseek-ai/dsh-client-ui-slots",
+    "@deepseek-ai/dsh-client-ui-primitives",
+    "@deepseek-ai/dsh-client-connection"
+   ]
+  }
+ },
+ "scripts": {
+  "test": "node --test --test-isolation=none test/",
+  "check": "node --check index.js && node --check src/mcp.js && node --check src/tasks.js && node --check bin/stdio.js"
+ },
+ "main": "./index.js"
 }
