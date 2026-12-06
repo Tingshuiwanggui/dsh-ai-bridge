@@ -107,7 +107,7 @@ export function createTools({ tasks, workspaces, health }) {
       name: 'dsh_model_select',
       description: 'Select the provider/model used by bridge tasks. Saves the choice to ~/.dsh/ai-bridge/config.json so subsequent dsh_task_start calls use it.',
       inputSchema: object({
-        provider: { type: 'string', description: 'Provider id, e.g. qianfan.' },
+        provider: { type: 'string', description: 'Provider id, e.g. <provider>.' },
         model: { type: 'string', description: 'Model id, e.g. deepseek-v4.1-flash.' },
       }),
       handler: ({ provider, model }) => ({ ok: true, ...writeConfig({ provider, model }) }),

@@ -26,16 +26,16 @@
     workspaces:
       - path: 'D:\work\project-a'
         name: project-a
-    provider: qianfan
+    provider: <your-provider>
     model: deepseek-v4.1-flash
     credentialEnv:
-      QIANFAN_API_KEY: QIANFAN_API_KEY
+      YOUR_PROVIDER_API_KEY: YOUR_PROVIDER_API_KEY
 ```
 
 - `workspaces`：任务只能在这些目录里运行，**必须配置**。
 - `credentialEnv`：从 DSH 凭据库取 key 注入子进程（headless 不读 GUI 保存的 key）。
 - `provider` / `model`：写到 headless 的模型覆盖补丁里。
-- 如果 headless profile 没有该 provider 定义，加 `patchFile` 指向 provider 覆盖文件（模板见 `examples/qianfan.patch.yml`）。
+- 如果 headless profile 没有该 provider 定义，加 `patchFile` 指向 provider 覆盖文件（模板见 `examples/your-provider.patch.yml`）。
 
 改完重启 DSH 生效。
 

@@ -1,0 +1,26 @@
+# Reusable provider overlay for the dsh-ai-bridge worker.
+# Contains no secrets: the key is resolved from YOUR_PROVIDER_API_KEY in the
+# launching environment (the bridge injects it from the DSH credential store).
+- insert:
+    - id: llm-pi-ai
+      name: '@deepseek-ai/dsh-llm-pi-ai'
+      config:
+        providers:
+          <your-provider>:
+            displayName: 千帆 Token Plan
+            api: openai-completions
+            baseURL: https://<your-provider>.baidubce.com/v2/tokenplan/personal
+            apiKeyEnv: YOUR_PROVIDER_API_KEY
+            models:
+              - id: deepseek-v4.1-flash
+                name: deepseek-v4.1-flash
+                contextWindow: 1000000
+                maxTokens: 256000
+                input:
+                  - text
+                  - image
+                reasoningEfforts:
+                  off: null
+                  low: low
+                  medium: medium
+                  high: high
