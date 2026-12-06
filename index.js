@@ -54,9 +54,13 @@ function dshHome() {
 }
 
 function log(ctx, level, message) {
-  const fn = ctx?.logger?.[level]
-  if (typeof fn === 'function') fn.call(ctx.logger, message)
-  else console[level === 'error' ? 'error' : 'log'](`[dsh-ai-bridge] ${message}`)
+  // 强制打到 Console，桌面进程里 ctx.logger 不一定接得到，排障时靠它。
+  const text = `[dsh-ai-bridge] ${message}`
+  console[level === 'error' ? 'error' : 'log'](text)
+  try {
+    const fn = ctx?.logger?.[level]
+    if (typeof fn === 'function') fn.call(ctx.logger, message)
+  } catch {}
 }
 
 function realDirectory(value) {
@@ -243,14 +247,19 @@ export async function apply(ctx, config = {}) {
 
   // Web profile only: mount the settings-page bridge so the browser half can
   // read/write the model choice. Headless/ACP have no webServer and skip it.
+  // Always import the settings host; its own ctx.effect defers to the time
+  // ctx.webServer is ready (same pattern qqbot uses). Do NOT gate on
+  // ctx.get('webServer') here: that value is still undefined during apply.
   try {
-    const webServer = typeof ctx.get === 'function' ? ctx.get('webServer') : ctx.webServer
-    if (webServer) {
-      const settings = await import('./settings-host.js')
-      await settings.apply(ctx)
-      log(ctx, 'info', 'settings bridge mounted: /api/dsh-ai-bridge/settings')
-    }
+    const settings = await import('./settings-host.js')
+    await settings.apply(ctx)
+    log(ctx, 'info', 'settings bridge mounted: /api/dsh-ai-bridge/settings')
   } catch (e) {
     log(ctx, 'warn', 'settings bridge unavailable: ' + String(e?.message ?? e))
+    try {
+      const dir = path.join(os.homedir(), '.dsh', 'ai-bridge')
+      fs.mkdirSync(dir, { recursive: true })
+      fs.appendFileSync(path.join(dir, 'debug.log'), `${new Date().toISOString()} index: ${String(e?.stack ?? e)}\n`)
+    } catch {}
   }
 }

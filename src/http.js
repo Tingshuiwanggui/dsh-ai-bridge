@@ -249,7 +249,7 @@ function activeModels() {
   const lines = text.split(/\r?\n/)
   // DSH stores providers as `providers:` → `  <name>:` → `    models:` → `      - id: <model>`.
   const providerRe = /^\s{6}([A-Za-z0-9_.-]+):\s*$/
-  const modelRe = /^\s{6}- id:\s*([A-Za-z0-9_.-]+)\s*$/
+  const modelRe = /^\s{10}- id:\s*([A-Za-z0-9_.-]+)\s*$/
   let provider = ''
   for (const line of lines) {
     const pm = providerRe.exec(line)

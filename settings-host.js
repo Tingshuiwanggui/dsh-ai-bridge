@@ -8,7 +8,7 @@
  *
  * Only the web profile has `ctx.webServer`; when absent this module is a no-op.
  */
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 
@@ -17,6 +17,13 @@ export const name = 'dsh-ai-bridge-settings'
 const STATE = join(homedir(), '.dsh', 'ai-bridge')
 const CONFIG = join(STATE, 'config.json')
 
+const DEBUG = join(STATE, 'debug.log')
+function debug(msg) {
+  try {
+    mkdirSync(STATE, { recursive: true })
+    appendFileSync(DEBUG, `${new Date().toISOString()} ${msg}\n`)
+  } catch {}
+}
 const routeByPath = new Map()
 
 function route(ctx, method, path, handler) {
@@ -26,20 +33,27 @@ function route(ctx, method, path, handler) {
     reg = { handlers: new Map() }
     routeByPath.set(path, reg)
     ctx.effect(
-      () =>
-        ctx.webServer.register({
-          kind: 'exact',
-          path,
-          handler: async (req, res) => {
-            const h = reg.handlers.get(String(req.method || '').toUpperCase())
-            if (!h) return json(res, 405, { error: 'method not allowed' })
-            try {
-              await h(req, res)
-            } catch (e) {
-              json(res, 500, { error: String(e?.message ?? e) })
-            }
-          },
-        }),
+      () => {
+        debug('register attempt ' + path + ' webServer=' + typeof ctx.webServer)
+        try {
+          return ctx.webServer.register({
+            kind: 'exact',
+            path,
+            handler: async (req, res) => {
+              const h = reg.handlers.get(String(req.method || '').toUpperCase())
+              if (!h) return json(res, 405, { error: 'method not allowed' })
+              try {
+                await h(req, res)
+              } catch (e) {
+                json(res, 500, { error: String(e?.message ?? e) })
+              }
+            },
+          })
+        } catch (e) {
+          debug('register failed ' + path + ': ' + (e?.message ?? e))
+          throw e
+        }
+      },
       `dsh-ai-bridge-settings: ${path}`,
     )
   }
@@ -86,7 +100,7 @@ function activeModels() {
   const lines = text.split(/\r?\n/)
   // DSH stores providers as `providers:` → `  <name>:` → `    models:` → `      - id: <model>`.
   const providerRe = /^\s{6}([A-Za-z0-9_.-]+):\s*$/
-  const modelRe = /^\s{6}- id:\s*([A-Za-z0-9_.-]+)\s*$/
+  const modelRe = /^\s{10}- id:\s*([A-Za-z0-9_.-]+)\s*$/
   let provider = ''
   for (const line of lines) {
     const pm = providerRe.exec(line)
@@ -105,7 +119,7 @@ function activeModels() {
 }
 
 export function apply(ctx) {
-  if (!ctx?.webServer) return
+  ctx.inject(['webServer'], (ctx) => {
   route(ctx, 'GET', '/api/dsh-ai-bridge/settings', async (req, res) => {
     const cfg = readConfig()
     json(res, 200, {
@@ -127,4 +141,5 @@ export function apply(ctx) {
     writeConfig({ provider, model })
     json(res, 200, { ok: true, data: { provider, model } })
   })
+    })
 }
