@@ -1,5 +1,7 @@
 # dsh-ai-bridge
 
+[中文](README.zh.md) | English
+
 Connect **DeepSeek Harness** to any MCP-capable external AI client — Claude Code, Codex, Cursor, Windsurf, Cline, Trae, Qoder, WorkBuddy, AutoClaw, ZCode, MiniMax, Qwen Code and more. The external AI starts DSH tasks in the background through 13 `dsh_*` tools, follows progress, and collects results.
 
 The bridge binds `127.0.0.1` only, protects every endpoint with a bearer token, and runs each task in an isolated `dsh --profile headless` child process.

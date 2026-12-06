@@ -1,5 +1,7 @@
 # dsh-ai-bridge
 
+[English](README.md) | 中文
+
 把 **DeepSeek Harness** 接到任意支持 **MCP** 的外部 AI 客户端：Claude Code、Codex、Cursor、Windsurf、Cline、Trae、Qoder、WorkBuddy、AutoClaw、ZCode、MiniMax、Qwen Code 等。外部 AI 通过 13 个 `dsh_*` 工具在后台拉起 DSH 任务、跟进进度、取结果。
 
 桥只监听 `127.0.0.1`，用 Bearer 令牌保护；每个任务跑在独立的 `dsh --profile headless` 子进程里。
