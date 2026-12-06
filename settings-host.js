@@ -160,6 +160,7 @@ export function apply(ctx) {
       ok: true,
       endpoint,
       token,
+      prompt: `请在你的 MCP 配置里添加名为 dsh-ai-bridge 的 HTTP server：url 为 ${endpoint}，请求头加 Authorization: Bearer ${token}。添加后调用 dsh_health 工具，返回 {"ok":true} 即表示接入成功。`,
       clients: {
         'claude-code': httpCfg,
         codex: { mcp_servers: { 'dsh-ai-bridge': { url: endpoint, bearer_token_env_var: 'DSH_AI_BRIDGE_TOKEN' } } },

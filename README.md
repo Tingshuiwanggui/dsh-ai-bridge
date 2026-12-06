@@ -69,6 +69,14 @@ The token lives in `~/.dsh/ai-bridge/token`, or open `http://127.0.0.1:8790/sett
 curl http://127.0.0.1:8790/connect
 ```
 
+## One-sentence setup
+
+Paste this into any MCP-capable client (Claude Code, Codex, Cursor, Trae, Qoder, ...) and it will update its own MCP config:
+
+> Add an HTTP MCP server named `dsh-ai-bridge` to your MCP config: url `http://127.0.0.1:8790/mcp`, header `Authorization: Bearer <token>`. Then call the `dsh_health` tool; `{"ok":true}` means it is connected.
+
+Replace `<token>` with the value in `~/.dsh/ai-bridge/token`, or open `http://127.0.0.1:8790/connect` for a ready-to-paste version with the token already filled in (it also returns a `prompt` field).
+
 ## Tools
 
 | Tool | Purpose |

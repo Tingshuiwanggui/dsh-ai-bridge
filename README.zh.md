@@ -69,6 +69,14 @@ dsh plugin --profile headless add <path-or-github-url>
 curl http://127.0.0.1:8790/connect
 ```
 
+## 一句话接入
+
+把下面这段话原样发给你要用的外部 AI（Claude Code、Codex、Cursor、Trae、Qoder……），它自己会去改 MCP 配置：
+
+> 请在你的 MCP 配置里添加名为 `dsh-ai-bridge` 的 HTTP MCP server：url 为 `http://127.0.0.1:8790/mcp`，请求头加 `Authorization: Bearer <token>`。添加后调用 `dsh_health` 工具，返回 `{"ok":true}` 即表示接入成功。
+
+`<token>` 换成 `~/.dsh/ai-bridge/token` 里的值；想省事就直接打开 `http://127.0.0.1:8790/connect`，那里有已填好令牌、可以直接整段复制的版本（含 `prompt` 字段）。
+
 ## 工具
 
 | 工具 | 用途 |
