@@ -1,206 +1,112 @@
 # dsh-ai-bridge
 
-[中文](README.zh.md) | English
+Connect **DeepSeek Harness** to any MCP-capable external AI client — Claude Code, Codex, Cursor, Windsurf, Cline, Trae, Qoder, WorkBuddy, AutoClaw, ZCode, MiniMax, Qwen Code and more. The external AI starts DSH tasks in the background through 13 `dsh_*` tools, follows progress, and collects results.
 
-**Let other AI clients run work on your machine through DeepSeek Harness.**
+The bridge binds `127.0.0.1` only, protects every endpoint with a bearer token, and runs each task in an isolated `dsh --profile headless` child process.
 
-`dsh-ai-bridge` is a DeepSeek Harness (DSH) plugin that opens one local
-[Model Context Protocol](https://modelcontextprotocol.io) endpoint. Any MCP
-client — TRAE, Qoder, ZCode, AutoClaw, MiniMax Code, WorkBuddy, Qwen Code, or a
-script — can then start a DSH task, follow it, and collect the result.
+## Features
 
-It does **not** share your desktop conversation. Each task is an isolated
-`dsh --profile headless` process, so an external client gets a worker, not your
-current session.
-
-```
-external AI client ──MCP──▶ dsh-ai-bridge ──spawn──▶ dsh --profile headless
-        ▲                         │                          │
-        └──── tools/call ─────────┘◀──── NDJSON events ───────┘
-```
+- **MCP server**: `http://127.0.0.1:8790/mcp` (JSON-RPC + Streamable HTTP), or `node bin/stdio.js` for stdio
+- **13 tools**: task lifecycle, workspace add/remove, model selection, health, logs
+- **Settings UI "AI Bridge"**: pick the task default model from the profile's 14 active models inside the DSH desktop settings
+- **All-platform setup guide**: [`docs/INTEGRATIONS.zh.md`](docs/INTEGRATIONS.zh.md)
+- **Config generator**: `GET /api/dsh-ai-bridge/connect` returns paste-ready snippets per client
+- Docs are sanitized; the repo contains no local paths or secrets
 
 ## Requirements
 
-- DSH with the `headless` profile (desktop app or `dsh` CLI on `PATH`)
-- Node.js 22 or newer
-- A model route configured for the headless profile
+- DeepSeek Harness **0.2.2-rc.5+**
+- Node **22+**
+- An MCP-capable client (HTTP or stdio)
 
 ## Install
 
-### 1. Add the bundle
+### Desktop (recommended)
 
-Clone this repository, then in DSH open **Plugins → Add plugin** and choose the
-repository directory. With the plugin manager tool available, the equivalent is
-`install_bundle` with the absolute package directory as `target`.
+The desktop profile is owned by the Electron app, so `dsh plugin` cannot manage it. Install manually:
 
-The shipped patch row starts the endpoint at `127.0.0.1:8790`.
-
-### 2. Give the worker a model route
-
-Tasks run in `dsh --profile headless`, which starts from that profile's own
-configuration. Two options:
-
-- **Desktop plugin (recommended):** keep the model route in the headless
-  profile, then point the bridge at your provider overlay and let it inject the
-  key from the DSH credential store:
-
-  ```yaml
-  - id: dsh-ai-bridge
-    name: dsh-ai-bridge
-    config:
-      patchFile: '<your-plugin-dir>/examples/your-provider.patch.yml'
-      provider: <your-provider>
-      model: deepseek-v4.1-flash
-      credentialEnv:
-        YOUR_PROVIDER_API_KEY: YOUR_PROVIDER_API_KEY
-  ```
-
-  `examples/your-provider.patch.yml` is a working template: change `baseURL`, the
-  model list and the `apiKeyEnv` name for your provider.
-
-- **Headless CLI only:** the headless profile ignores GUI-saved keys, so export
-  the key or write it to `$DSH_HOME/.env` (`YOUR_PROVIDER_API_KEY=…`).
-
-### 3. Configure workspaces
-
-The bridge only runs tasks inside configured directories. Add them to your
-profile's `cordis.patch.yml`:
+1. Copy this repo to `$DSH_HOME/profiles/desktop/node_modules/dsh-ai-bridge`
+2. Append `"dsh-ai-bridge"` to `dsh.profile.bundles` in `$DSH_HOME/profiles/desktop/package.json`
+3. Append to `$DSH_HOME/profiles/desktop/cordis.patch.yml`:
 
 ```yaml
 - id: dsh-ai-bridge
   name: dsh-ai-bridge
   config:
+    bind: 127.0.0.1
+    port: 8790
     workspaces:
-      - path: 'D:\work\project-a'
-        name: project-a
-      - path: 'D:\work\project-b'
+      - 'D:/your/workspace'
 ```
 
-### 4. Read the token
+4. Restart DSH.
 
-The first start writes a bearer token to `$DSH_HOME/ai-bridge/token`
-(`~/.dsh/ai-bridge/token` by default). Clients must send it as
-`Authorization: Bearer <token>`.
+### Headless
+
+```bash
+dsh plugin --profile headless add <path-or-github-url>
+```
 
 ## Client setup
 
-Endpoint: `http://127.0.0.1:8790/mcp`
-
-**TRAE** — `mcp.json` (`~/.trae/mcp.json`, or `.trae/mcp.json` in a project):
+See [`docs/INTEGRATIONS.zh.md`](docs/INTEGRATIONS.zh.md) for every client's config file and key. Generic config:
 
 ```json
 {
   "mcpServers": {
-    "dsh": {
-      "type": "streamable-http",
+    "dsh-ai-bridge": {
+      "type": "http",
       "url": "http://127.0.0.1:8790/mcp",
-      "headers": { "Authorization": "Bearer <token>" }
+      "headers": { "Authorization": "Bearer <your-token>" }
     }
   }
 }
 ```
 
-**Qoder** — `~/.qoder/settings.json`, `mcpServers` (CN build: `~/.qoder-cn`).
-The same `url` + `headers` shape.
+The token lives in `~/.dsh/ai-bridge/token`, or open `http://127.0.0.1:8790/settings`. Let the bridge generate snippets:
 
-**ZCode** — `~/.zcode/cli/config.json`, key `mcp.servers`; trust the server when
-prompted.
-
-**MiniMax Code** — `~/.minimax/mcp.json`, same shape.
-
-**AutoClaw / QwenWork** — open the connector ("MCP 服务") settings and add a
-streamable-HTTP server with the URL and bearer header.
-
-**WorkBuddy** — its MCP connectors must be packaged as a connector and pass
-review; for local work use its OpenAPI instead. See the
-[connector docs](https://open.workbuddy.cn/docs/connector).
+```bash
+curl http://127.0.0.1:8790/connect
+```
 
 ## Tools
 
 | Tool | Purpose |
-|---|---|
-| `dsh_workspaces` | List directories a task may run in |
-| `dsh_task_start` | Start a task, return `taskId` immediately |
-| `dsh_task_status` | Status, recent events, stderr tail, log path |
-| `dsh_task_result` | Final answer, terminal reason, session id, log path |
-| `dsh_task_send` | Follow-up instruction on a finished task |
-| `dsh_task_cancel` | Kill a running task tree |
-| `dsh_tasks_list` | Tasks started since the Harness launched |
+| --- | --- |
+| `dsh_health` | Bridge liveness, uptime, task count |
+| `dsh_workspaces` | Allowed working directories |
+| `dsh_workspace_add` / `dsh_workspace_remove` | Add/remove allowed dirs at runtime |
+| `dsh_models_list` | Active models in the profile |
+| `dsh_model_select` | Pick the task default model (writes `~/.dsh/ai-bridge/config.json`) |
+| `dsh_task_start` | Start a background task, return taskId immediately |
+| `dsh_task_status` | Status and recent events |
+| `dsh_task_result` | Final answer + log path |
+| `dsh_task_send` | Follow up on a finished task (same session) |
+| `dsh_task_cancel` | Cancel the task tree |
+| `dsh_tasks_list` | Every task |
+| `dsh_logs` | Tail a task's NDJSON log |
 
-Typical call sequence:
+## Settings
 
-```
-dsh_workspaces  →  dsh_task_start {prompt, cwd}  →  dsh_task_status {taskId}
-                →  dsh_task_result {taskId}     →  dsh_task_send  {taskId, prompt}
-```
-
-## Configuration
-
-| Field | Default | Meaning |
-|---|---|---|
-| `bind` | `127.0.0.1` | Listen address; do not expose publicly |
-| `port` | `8790` | HTTP port |
-| `token` | file | Override the generated bearer token |
-| `dshCommand` | `dsh` | Launcher executable |
-| `workspaces` | `[]` | Allowed directories (`{path, name}` or string) |
-| `defaultCwd` | first workspace | Workspace used when a call omits `cwd` |
-| `provider` / `model` | headless defaults | Written to a generated `--patch` overlay |
-| `patchFile` | — | Provider overlay passed as `--patch` before the app flags (see `examples/`) |
-| `env` | `{}` | Extra environment for the child process |
-| `credentialEnv` | `{}` | Map `ENV_VAR: CREDENTIAL_KEY`, resolved from the DSH credential store |
-| `maxConcurrent` | `2` | Running task limit |
-| `taskTimeoutMs` | `1800000` | Per-task timeout |
-| `permissionMode` | `workspace-write` | Sandbox mode for tasks |
-| `approvalPolicy` | `never` | `ask` requires a human, which headless cannot answer |
-
-For credentials, prefer `credentialEnv` over plain `env`:
-
-```yaml
-- id: dsh-ai-bridge
-  name: dsh-ai-bridge
-  config:
-    credentialEnv:
-      YOUR_PROVIDER_API_KEY: YOUR_PROVIDER_API_KEY
-```
+DSH desktop → Settings → **AI Bridge**: choose the task default model. The choice is stored in `~/.dsh/ai-bridge/config.json`; `dsh_task_start` turns it into a model patch.
 
 ## Security
 
-- Binds to loopback only; keep it that way.
-- Every request needs the bearer token; the token file is written with mode `0600`.
-- Tasks run in `workspace-write` and only inside configured workspaces.
-- The bridge never reads your desktop session; a task gets a fresh worker.
-- Task input and output can contain sensitive project content — the raw NDJSON
-  log lives under `$DSH_HOME/ai-bridge/tasks/`.
-
-## Troubleshooting
-
-- **401** — token mismatch; re-read `~/.dsh/ai-bridge/token`.
-- **404 unknown session** — the client cached a dead session id; reconnect.
-- **Task fails immediately** — check `stderrTail` in `dsh_task_status`; usually a
-  missing model key for the headless profile.
-- **`cwd not allowed`** — add the directory to `workspaces`.
-- **`spawn dsh ENOENT`** — put the `dsh` launcher on `PATH` or set `dshCommand`.
+- Binds `127.0.0.1` only; unreachable from the LAN
+- 32-char random bearer token, `timing-safe` compare, 401 on missing/mismatch
+- Tasks run only inside allow-listed `workspaces` (realpath checked)
+- Concurrency cap (default 2), per-task timeout (default 30 min), cancel kills the process tree
+- No keys stored on disk; `credentialEnv` injects host credentials into the child env
 
 ## Development
 
-```sh
-npm test          # protocol + HTTP tests, no DSH required
-npm run check     # syntax check
+```bash
+npm test        # 23 tests
+npm run check   # lint + syntax
 ```
 
-The stdio entry (`bin/stdio.js`) runs outside DSH for clients that cannot use
-HTTP:
-
-```sh
-DSH_AI_BRIDGE_CWD=/path/to/work node bin/stdio.js
-```
-
-## Roadmap
-
-- P1: platform adapters — call TRAE (`traecli exec --json`), Qoder
-  (`qodercn -p`), Qwen Code (`qwen -p`), MiniMax (`mcode exec`) as workers.
-- P2: ACP bridge, settings page, per-workspace permission profiles.
+Zero runtime dependencies (React and cordis come from the host).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT
