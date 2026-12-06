@@ -65,6 +65,14 @@ function json(res, code, body) {
   res.end(JSON.stringify(body))
 }
 
+function readToken() {
+  try {
+    return readFileSync(join(STATE, 'token'), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+
 function readConfig() {
   try {
     return JSON.parse(readFileSync(CONFIG, 'utf8'))
@@ -125,6 +133,49 @@ export function apply(ctx) {
     json(res, 200, {
       ok: true,
       data: { provider: cfg.provider || '', model: cfg.model || '', models: activeModels(), uptime: Math.round(process.uptime()) },
+    })
+  })
+  route(ctx, 'GET', '/api/dsh-ai-bridge/connect', async (req, res) => {
+    const token = readToken()
+    const endpoint = `http://127.0.0.1:8790/mcp`
+    const httpCfg = {
+      mcpServers: {
+        'dsh-ai-bridge': {
+          type: 'http',
+          url: endpoint,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }
+    const stdioCfg = {
+      mcpServers: {
+        'dsh-ai-bridge': {
+          command: 'node',
+          args: ['<your-plugin-dir>/bin/stdio.js'],
+          env: { DSH_AI_BRIDGE_TOKEN: token },
+        },
+      },
+    }
+    json(res, 200, {
+      ok: true,
+      endpoint,
+      token,
+      clients: {
+        'claude-code': httpCfg,
+        codex: { mcp_servers: { 'dsh-ai-bridge': { url: endpoint, bearer_token_env_var: 'DSH_AI_BRIDGE_TOKEN' } } },
+        cursor: httpCfg,
+        windsurf: httpCfg,
+        cline: httpCfg,
+        'roo-code': httpCfg,
+        trae: httpCfg,
+        qoder: httpCfg,
+        workbuddy: httpCfg,
+        autocl: httpCfg,
+        zcode: httpCfg,
+        minimax: httpCfg,
+        'qwen-code': httpCfg,
+        'claude-desktop': stdioCfg,
+      },
     })
   })
   route(ctx, 'POST', '/api/dsh-ai-bridge/settings', async (req, res) => {

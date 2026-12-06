@@ -1,6 +1,6 @@
 {
  "name": "dsh-ai-bridge",
- "version": "0.2.7",
+ "version": "0.2.8",
  "private": true,
  "type": "module",
  "description": "MCP bridge that lets external AI clients (TRAE, Qoder, ZCode, AutoClaw, MiniMax, WorkBuddy, Qwen) start, follow and collect DeepSeek Harness tasks.",
