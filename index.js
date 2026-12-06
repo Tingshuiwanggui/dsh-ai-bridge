@@ -104,11 +104,31 @@ function createWorkspacePolicy(config, ctx) {
     log(ctx, 'warn', 'no workspaces configured; falling back to the Harness process cwd')
   }
 
-  const allowed = roots.some((root) => root.real === fallback)
+  let allowed = roots.some((root) => root.real === fallback)
     ? roots
     : [...roots, { real: fallback, path: fallback, name: path.basename(fallback) }]
 
   return {
+    add(value) {
+      try {
+        const real = realDirectory(value)
+        if (!allowed.some((root) => root.real === real)) {
+          allowed = [...allowed, { real, path: path.resolve(value), name: path.basename(path.resolve(value)) }]
+        }
+        return { ok: true, workspaces: this.list() }
+      } catch (error) {
+        return { ok: false, error: String(error?.message ?? error) }
+      }
+    },
+    remove(value) {
+      try {
+        const real = realDirectory(value)
+        allowed = allowed.filter((root) => root.real !== real)
+        return { ok: true, workspaces: this.list() }
+      } catch (error) {
+        return { ok: false, error: String(error?.message ?? error) }
+      }
+    },
     list() {
       return allowed.map(({ path: p, name }) => ({ path: p, name }))
     },
@@ -217,7 +237,7 @@ export async function apply(ctx, config = {}) {
 
   const core = createMcpCore({
     serverInfo: { name: 'dsh-ai-bridge', version },
-    tools: createTools({ tasks, workspaces }),
+    tools: createTools({ tasks, workspaces, health: () => ({ uptime: process.uptime(), tasks: tasks.list().length }) }),
     instructions: INSTRUCTIONS,
   })
 

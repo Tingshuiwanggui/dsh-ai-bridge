@@ -124,7 +124,7 @@ export function apply(ctx) {
     const cfg = readConfig()
     json(res, 200, {
       ok: true,
-      data: { provider: cfg.provider || '', model: cfg.model || '', models: activeModels() },
+      data: { provider: cfg.provider || '', model: cfg.model || '', models: activeModels(), uptime: Math.round(process.uptime()) },
     })
   })
   route(ctx, 'POST', '/api/dsh-ai-bridge/settings', async (req, res) => {

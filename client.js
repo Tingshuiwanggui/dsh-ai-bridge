@@ -66,12 +66,14 @@ window.__ModuleLoader__.load({
         'div',
         { style: { padding: '8px 0', fontSize: 13 } },
         h('div', { style: { marginBottom: 8, opacity: 0.75 } }, '插件任务默认使用哪个模型；选择会保存到 ~/.dsh/ai-bridge/config.json'),
+        h('div', { style: { marginBottom: 8, opacity: 0.6, fontSize: 12 } },
+          state.uptime ? '桥已运行 ' + state.uptime + ' 秒' : '桥未连接'),
         h('label', { style: labelStyle }, 'AI 交互桥 · 默认模型'),
         h(
           'select',
           { value: state.provider ? state.provider + '|' + state.model : '', onChange: save, style: selectStyle },
           n === 0 && h('option', { value: '' }, '（未检测到已激活模型）'),
-          state.models.map((m, i) => h('option', { key: i, value: m.provider + '|' + m.model }, m.label || m.provider + ' · ' + m.model)),
+          state.models.map((m, i) => h('option', { key: i, value: m.provider + '|' + m.model, style: { color: '#222', background: '#fff' } }, m.label || m.provider + ' · ' + m.model)),
         ),
         error ? h('div', { style: { color: '#d33', marginTop: 8 } }, error) : null,
       )

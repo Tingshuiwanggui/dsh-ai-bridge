@@ -27,8 +27,82 @@ function writeConfig(patch) {
   return next
 }
 
-export function createTools({ tasks, workspaces }) {
+export function createTools({ tasks, workspaces, health }) {
   return [
+    {
+      name: 'dsh_health',
+      description: 'Report bridge liveness: uptime seconds and the number of tracked tasks.',
+      inputSchema: object({}),
+      handler: () => ({ ok: true, ...(typeof health === 'function' ? health() : {}) }),
+    },
+    {
+      name: 'dsh_logs',
+      description: 'Return the tail of one task\'s raw NDJSON event log. Use it when status is unclear or the task errored.',
+      inputSchema: object({ taskId: { type: 'string' }, lines: { type: 'integer', minimum: 1, maximum: 200 } }, ['taskId']),
+      handler: ({ taskId, lines = 40 }) => {
+        let logPath = ''
+        try {
+          logPath = tasks.result({ taskId, maxChars: 1 }).logPath
+        } catch (error) {
+          return { ok: false, error: String(error?.message ?? error) }
+        }
+        try {
+          const all = readFileSync(logPath, 'utf8').split(/\r?\n/).filter(Boolean)
+          return { ok: true, logPath, lines: all.slice(-Math.max(1, Math.min(Number(lines) || 40, 200))) }
+        } catch (error) {
+          return { ok: false, logPath, error: String(error?.message ?? error) }
+        }
+      },
+    },
+    {
+      name: 'dsh_workspace_add',
+      description: 'Add a directory to the bridge allow-list at runtime (takes effect immediately; persists only for this process).',
+      inputSchema: object({ path: { type: 'string', description: 'Absolute directory to allow.' } }, ['path']),
+      handler: ({ path: value }) => workspaces.add(value),
+    },
+    {
+      name: 'dsh_workspace_remove',
+      description: 'Remove a directory from the bridge allow-list at runtime.',
+      inputSchema: object({ path: { type: 'string' } }, ['path']),
+      handler: ({ path: value }) => workspaces.remove(value),
+    },
+    {
+      name: 'dsh_models_list',
+      description: 'List provider/model pairs already activated in the running DSH profile (same list as the settings page).',
+      inputSchema: object({}),
+      handler: () => {
+        const out = []
+        const seen = new Set()
+        let text = ''
+        for (const file of [
+          join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'profiles', 'desktop', 'cordis.patch.yml'),
+          join(homedir(), '.dsh', 'profiles', 'desktop', 'cordis.patch.yml'),
+        ]) {
+          try {
+            text = readFileSync(file, 'utf8')
+            break
+          } catch {}
+        }
+        if (!text) return { models: out }
+        const providerRe = /^\s{6}([A-Za-z0-9_.-]+):\s*$/
+        const modelRe = /^\s{10}- id:\s*([A-Za-z0-9_.-]+)\s*$/
+        let provider = ''
+        for (const line of text.split(/\r?\n/)) {
+          const pm = providerRe.exec(line)
+          if (pm) {
+            provider = pm[1] === 'config' ? '' : pm[1]
+            continue
+          }
+          const mm = modelRe.exec(line)
+          if (!mm || !provider) continue
+          const key = provider + '/' + mm[1]
+          if (seen.has(key)) continue
+          seen.add(key)
+          out.push({ provider, model: mm[1] })
+        }
+        return { models: out }
+      },
+    },
     {
       name: 'dsh_model_select',
       description: 'Select the provider/model used by bridge tasks. Saves the choice to ~/.dsh/ai-bridge/config.json so subsequent dsh_task_start calls use it.',
